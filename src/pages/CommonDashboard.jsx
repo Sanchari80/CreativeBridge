@@ -119,19 +119,10 @@ const BidModal = ({ work, category, onClose, bids, user, submitBid }) => {
   const [step,       setStep]       = useState(1);
   const [screenshot, setScreenshot] = useState('');
 
-  const myBid = bids?.find(b => b.workId === work.id && b.userEmail === user?.email && b.status !== 'rejected');
-
-  if (myBid) return (
-    <div style={moOverlay} onClick={onClose}>
-      <div style={moBox} onClick={e => e.stopPropagation()}>
-        <h3 style={{ marginTop:0,color:'rgba(255,255,255,0.9)' }}>💰 Bid Status</h3>
-        <p style={{ fontSize:14 }}>Status: <strong style={{ color: myBid.status==='approved'?'#2ecc71':'#f39c12', textTransform:'capitalize' }}>{myBid.status}</strong></p>
-        {myBid.status==='approved' && <p style={{ fontSize:13, color:'#2ecc71' }}>✅ Your work is now promoted!</p>}
-        {myBid.status==='pending'  && <p style={{ fontSize:13, color:'#636e72' }}>⏳ Awaiting admin approval.</p>}
-        <button onClick={onClose} style={{ ...submitBtn, marginTop:8 }}>Close</button>
-      </div>
-    </div>
-  );
+  const myBids = (bids || [])
+    .filter(b => b.workId === work.id && b.userEmail?.toLowerCase() === user?.email?.toLowerCase())
+    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  const latestBid = myBids[0] || null;
 
   const amount   = tokens === 5 ? 5 : 2;
   const workLink = work.fileUrl || work.fullStoryFile || '';
@@ -141,6 +132,12 @@ const BidModal = ({ work, category, onClose, bids, user, submitBid }) => {
     <div style={moOverlay} onClick={onClose}>
       <div style={moBox} onClick={e => e.stopPropagation()}>
         <h3 style={{ marginTop:0,color:'rgba(255,255,255,0.9)' }}>💰 Promote Your Work</h3>
+        {latestBid && (
+          <div style={{ background:latestBid.status==='approved'?'#eefaf3':latestBid.status==='rejected'?'#fff0f0':'#fff8e1', borderRadius:10, padding:'9px 11px', fontSize:12, marginBottom:12, color:'#4a4a4a' }}>
+            Previous bid: <strong style={{ textTransform:'capitalize', color:latestBid.status==='approved'?'#00875a':latestBid.status==='rejected'?'#c0392b':'#b7791f' }}>{latestBid.status}</strong>
+            <span style={{ marginLeft:6 }}>— you can submit a new promotion bid anytime.</span>
+          </div>
+        )}
         <p style={{ fontSize:13, color:'#636e72', marginBottom:14 }}>"{work.title||work.Name}" — Will appear at the top of the dashboard.</p>
         <div style={{ display:'flex', gap:10, marginBottom:16 }}>
           {[
@@ -441,7 +438,9 @@ export default function CommonDashboard({ pendingProfile, onClearPending }) {
 
   const getPromoTokens=(category,workId,emailKey)=>{
     const key=`${emailKey}_${workId}`;
-    return promotedWorks?.[category]?.[key]?.tokens||0;
+    const promo=promotedWorks?.[category]?.[key];
+    if(!promo?.tokens||!promo?.approvedAt) return 0;
+    return isPromoValid(promo.tokens,promo.approvedAt)?promo.tokens:0;
   };
 
   const getPromoApprovedAt=(category,workId,emailKey)=>{

@@ -39,7 +39,7 @@ const firebaseConfig = {
   databaseURL: "https://creativebridge-88c8a-default-rtdb.asia-southeast1.firebasedatabase.app/",
 };
 
-const app = initializeApp(firebaseConfig);
+export const app = initializeApp(firebaseConfig);
 export const db           = getDatabase(app);
 export const storage      = getStorage(app);
 export const TALENT_ROLES = ['Singer', 'Painter', 'Actor', 'Dancer'];

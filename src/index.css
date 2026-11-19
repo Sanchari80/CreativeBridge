@@ -11,6 +11,9 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -148,6 +151,16 @@ input:focus, textarea:focus, select:focus {
 /* ── Mobile tap highlight remove ── */
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 480px) {
+  #root,
+  body,
+  html {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
 }
 
 /* ── Smooth transitions globally ── */

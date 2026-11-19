@@ -190,7 +190,7 @@ const HireDashboard = () => {
                 {status===null     && <button onClick={e=>withRipple(e,()=>{playClick();setContactModal(t);})} style={{padding:'9px 18px',background:`linear-gradient(135deg,${G.purple}55,${G.blue}44)`,color:G.text,border:`1px solid ${G.purple}44`,borderRadius:12,cursor:'pointer',fontWeight:700,fontSize:13,position:'relative'}}>📩 Contact</button>}
                 {status==='pending'   && <div style={{background:'rgba(245,158,11,0.15)',color:'#f59e0b',padding:'6px 14px',borderRadius:20,fontSize:12,fontWeight:700,border:'1px solid rgba(245,158,11,0.3)'}}>⏳ Pending</div>}
                 {status==='approved'  && <div style={{background:'rgba(16,185,129,0.15)',color:'#10b981',padding:'6px 14px',borderRadius:20,fontSize:12,fontWeight:700,border:'1px solid rgba(16,185,129,0.3)'}}>✅ Approved</div>}
-                {status==='declined'  && <div style={{background:'rgba(239,68,68,0.15)',color:'#ef4444',padding:'6px 14px',borderRadius:20,fontSize:12,fontWeight:700,border:'1px solid rgba(239,68,68,0.3)'}}>❌ Declined</div>}
+                {status==='declined'  && <button onClick={e=>withRipple(e,()=>{playClick();setContactModal(t);})} style={{background:'rgba(239,68,68,0.15)',color:'#ef4444',padding:'6px 14px',borderRadius:20,fontSize:12,fontWeight:700,border:'1px solid rgba(239,68,68,0.3)',cursor:'pointer'}}>Request Again</button>}
               </div>
             </div>
           </div>

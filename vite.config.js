@@ -7,7 +7,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.png', 'SKT logo.jpg'],
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
+      includeAssets: ['icon.png', 'icon-192.png', 'apple-touch-icon.png', 'SKT logo.jpg'],
+      workbox: {
+        navigateFallback: '/index.html',
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff2}'],
+      },
       manifest: {
         name: 'Creative Bridge',
         short_name: 'Creative Bridge',
@@ -20,7 +27,7 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: 'icon.png',
+            src: 'icon-192.png',
             sizes: '192x192',
             type: 'image/png',
           },

@@ -217,7 +217,8 @@ export const AppProvider = ({ children, db }) => {
     if (requests.some(r =>
       r.storyId === storyId &&
       r.fromEmail?.toLowerCase() === user.email?.toLowerCase() &&
-      r.requestType === type))
+      r.requestType === type &&
+      ['pending', 'approved'].includes(r.status)))
       return alert("Already Requested!");
     try {
       const ownerKey = (ownerEmail || "unknown@mail.com").replace(/\./g, ',');

@@ -1,0 +1,85 @@
+#creative-bridge-suggestion {
+  all: initial;
+  box-sizing: border-box;
+  position: fixed !important;
+  right: 22px !important;
+  bottom: 22px !important;
+  z-index: 2147483647 !important;
+  width: 286px;
+  padding: 16px;
+  border: 1px solid rgba(196, 181, 253, 0.28);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #050a25, #171044);
+  color: #fff;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.55);
+  font-family: "Segoe UI", Arial, sans-serif;
+  animation: cb-slide-in 0.35s ease-out;
+}
+
+#creative-bridge-suggestion * {
+  box-sizing: border-box;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+#creative-bridge-suggestion .cb-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-right: 24px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+#creative-bridge-suggestion .cb-brand img {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+#creative-bridge-suggestion p {
+  margin: 12px 0;
+  color: rgba(226, 232, 240, 0.82);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+#creative-bridge-suggestion .cb-open {
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, #7458df, #3b82f6);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+#creative-bridge-suggestion .cb-close {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 18px;
+  line-height: 22px;
+  cursor: pointer;
+}
+
+@keyframes cb-slide-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 480px) {
+  #creative-bridge-suggestion {
+    right: 10px !important;
+    bottom: 10px !important;
+    width: calc(100vw - 20px);
+  }
+}

@@ -110,6 +110,13 @@ const injectAnims = () => {
     }
     .auth-btn:hover  { filter:brightness(1.15); transform:translateY(-1px) scale(1.02); }
     .auth-btn:active { transform:scale(0.97); }
+    .musical-btn-label { letter-spacing:3px; white-space:nowrap; }
+    @media (max-width:480px) {
+      .musical-btn-label { font-size:11px !important; letter-spacing:1px; }
+    }
+    @media (max-width:350px) {
+      .musical-btn-label { font-size:10px !important; letter-spacing:0.5px; }
+    }
     .role-card:hover { transform:translateY(-2px) scale(1.03); }
     .strip-input:focus { border-color:rgba(6,182,212,0.6)!important; box-shadow:0 0 0 3px rgba(6,182,212,0.12)!important; background:rgba(0,15,25,0.9)!important; }
   `;
@@ -162,9 +169,6 @@ const StripInput = ({ placeholder, type='text', value, onChange, onKeyDown, auto
 
 // ── Musical Letter Button ─────────────────────────────────────
 const MusicalBtn = ({ onClick, children, gradient, glow, loading }) => {
-  // Split text into styled letters
-  const text = String(children);
-  const colors = ['#e2e8f0','#93c5fd','#c4b5fd','#6ee7b7','#fde68a','#fca5a5'];
   return (
     <button onClick={onClick} disabled={loading}
       className="auth-btn"
@@ -186,11 +190,18 @@ const MusicalBtn = ({ onClick, children, gradient, glow, loading }) => {
         {loading ? (
           <span style={{ color:'rgba(255,255,255,0.7)', fontSize:14, fontWeight:800 }}>Loading...</span>
         ) : (
-          text.split('').map((ch,i)=>(
-            <span key={i} style={{ fontSize:15, fontWeight:900, color:colors[i%colors.length], fontFamily:'Georgia,serif', textShadow:`0 0 8px ${colors[i%colors.length]}88`, transition:'all 0.1s' }}>
-              {ch}
-            </span>
-          ))
+          <span
+            className="musical-btn-label"
+            style={{
+              fontSize:15,
+              fontWeight:900,
+              color:'#e2e8f0',
+              fontFamily:'Georgia,serif',
+              textShadow:'0 0 8px rgba(147,197,253,0.45)',
+            }}
+          >
+            {String(children)}
+          </span>
         )}
         <span style={{ fontSize:14, marginLeft:6, opacity:0.7 }}>♫</span>
       </div>
@@ -282,11 +293,11 @@ const AuthPage = () => {
 
   return (
     <div style={{
-      minHeight:'100vh', display:'flex', flexDirection:'column',
+      width:'100%', maxWidth:'100%', minHeight:'100vh', display:'flex', flexDirection:'column',
       backgroundImage:"url('/auth background.png')",
       backgroundSize:'cover', backgroundPosition:'center', backgroundRepeat:'no-repeat',
       fontFamily:"'DM Sans','Segoe UI',sans-serif",
-      position:'relative',
+      position:'relative', overflowX:'hidden',
     }}>
       {/* Dark cinematic overlay */}
       <div style={{ position:'absolute', inset:0, background:'linear-gradient(135deg,rgba(2,8,24,0.82),rgba(4,10,40,0.78))', backdropFilter:'blur(1px)', zIndex:0 }}/>

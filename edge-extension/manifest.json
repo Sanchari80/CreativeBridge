@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Creative Bridge",
+  "short_name": "Creative Bridge",
+  "version": "1.0.0",
+  "description": "Show Creative Bridge suggestions while browsing YouTube, IMDb and Behance.",
+  "icons": {
+    "128": "icon-128.png"
+  },
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://youtube.com/*",
+    "https://www.imdb.com/*",
+    "https://imdb.com/*",
+    "https://www.behance.net/*",
+    "https://behance.net/*"
+  ],
+  "action": {
+    "default_title": "Creative Bridge",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://youtube.com/*",
+        "https://www.imdb.com/*",
+        "https://imdb.com/*",
+        "https://www.behance.net/*",
+        "https://behance.net/*"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

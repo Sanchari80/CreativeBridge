@@ -1,7 +1,9 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { AppContext } from '../context/AppContext';
 import { ref, update } from "firebase/database";
-import { db, TALENT_ROLES } from "../App";
+import { app, db, TALENT_ROLES } from "../App";
+import { getMessaging, getToken, isSupported, onMessage } from "firebase/messaging";
+import { ref as dbRef, push, set } from "firebase/database";
 
 // ── Sound ─────────────────────────────────────────────────────
 const playTick = () => {
@@ -155,13 +157,107 @@ const Navbar = ({ view, setView, setShowNotifications, showNotifications, setSho
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 900);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+  const [notificationStatus, setNotificationStatus] = useState(
+    typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
+  );
 
   useEffect(() => {
     injectNavAnims();
     const onR = () => setIsMobile(window.innerWidth < 900);
     window.addEventListener('resize', onR);
-    return () => window.removeEventListener('resize', onR);
+    const onBeforeInstall = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    const onAppInstalled = () => {
+      setInstallPrompt(null);
+      setIsInstalled(true);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener('resize', onR);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
   }, []);
+
+  useEffect(() => {
+    let unsubscribe = () => {};
+    isSupported().then((supported) => {
+      if (!supported) {
+        setNotificationStatus('unsupported');
+        return;
+      }
+      const messaging = getMessaging(app);
+      unsubscribe = onMessage(messaging, (payload) => {
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+        new Notification(payload.notification?.title || 'Creative Bridge', {
+          body: payload.notification?.body || '',
+          icon: '/icon-192.png',
+          badge: '/icon-192.png',
+          tag: payload.data?.tag || 'creative-bridge',
+        });
+      });
+    }).catch(() => setNotificationStatus('unsupported'));
+    return () => unsubscribe();
+  }, []);
+
+  const enableNotifications = async () => {
+    try {
+      const supported = await isSupported();
+      if (!supported) {
+        setNotificationStatus('unsupported');
+        window.alert('Push notifications are not supported by this browser.');
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      setNotificationStatus(permission);
+      if (permission !== 'granted') return;
+
+      const registration = await navigator.serviceWorker.ready;
+      const messaging = getMessaging(app);
+      const token = await getToken(messaging, {
+        vapidKey: 'BDAPAR5aLr6anpIITFQhx2XRltqkjnLdzAfCAu8oarBnxbcjbNyoi_tXX24l-YotITlzMGWUmEtJQKxzWMwovQ8',
+        serviceWorkerRegistration: registration,
+      });
+
+      if (!token || !user?.email) return;
+      const emailKey = user.email.replace(/\./g, ',');
+      await push(dbRef(db, `notificationTokens/${emailKey}`), {
+        token,
+        device: navigator.userAgent,
+        platform: navigator.platform || '',
+        updatedAt: Date.now(),
+      });
+    } catch (error) {
+      console.error('Notification setup failed:', error);
+      window.alert('Could not enable notifications. Check browser notification and PWA settings.');
+    }
+  };
+
+  const handleInstall = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      setInstallPrompt(null);
+      return;
+    }
+
+    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    if (isIos) {
+      window.alert('To install Creative Bridge: tap the Share button, then choose "Add to Home Screen".');
+      return;
+    }
+
+    window.alert('Use your browser menu and choose "Install app" or "Add to Home screen".');
+  };
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
@@ -248,6 +344,13 @@ const Navbar = ({ view, setView, setShowNotifications, showNotifications, setSho
           <span style={{fontSize:11,color:'#10b981',fontWeight:700}}>{liveVisitors} Live Creators</span>
         </div>
 
+        {!isInstalled && (
+          <button onClick={handleInstall} className="nb-btn"
+            style={{margin:'0 12px 12px',width:'calc(100% - 24px)',padding:'10px 12px',borderRadius:14,border:'1px solid rgba(139,92,246,0.35)',cursor:'pointer',fontWeight:700,fontSize:12,background:'linear-gradient(135deg,rgba(139,92,246,0.28),rgba(59,130,246,0.18))',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',gap:7}}>
+            <span>⬇️</span><span>Install App</span>
+          </button>
+        )}
+
         {/* Nav links */}
         <div style={{padding:'0 10px',display:'flex',flexDirection:'column',gap:4}}>
           {[
@@ -315,6 +418,12 @@ const Navbar = ({ view, setView, setShowNotifications, showNotifications, setSho
             style={{background:'rgba(6,182,212,0.1)',border:'1px solid rgba(6,182,212,0.2)',width:34,height:34,borderRadius:'50%',cursor:'pointer',fontSize:15,display:'flex',alignItems:'center',justifyContent:'center',position:'relative'}}>
             🔭
           </button>
+          {notificationStatus !== 'granted' && notificationStatus !== 'unsupported' && (
+            <button onClick={enableNotifications} aria-label="Enable notifications"
+              style={{background:'rgba(245,158,11,0.12)',border:'1px solid rgba(245,158,11,0.25)',width:34,height:34,borderRadius:'50%',cursor:'pointer',fontSize:15,display:'flex',alignItems:'center',justifyContent:'center',position:'relative'}}>
+              🔔
+            </button>
+          )}
           {/* Bell */}
           <BellBtn count={notifCount} onClick={handleBell}/>
           {/* Hamburger */}
@@ -355,6 +464,19 @@ const Navbar = ({ view, setView, setShowNotifications, showNotifications, setSho
 
       {/* Right: Actions */}
       <div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0}}>
+        {notificationStatus !== 'granted' && notificationStatus !== 'unsupported' && (
+          <button onClick={enableNotifications} className="nb-btn"
+            style={{display:'flex',alignItems:'center',gap:6,padding:'7px 10px',borderRadius:24,border:'1px solid rgba(245,158,11,0.35)',cursor:'pointer',fontWeight:700,fontSize:11,background:'rgba(245,158,11,0.12)',color:'#fde68a',whiteSpace:'nowrap',position:'relative'}}>
+            🔔 <span>Enable alerts</span>
+          </button>
+        )}
+        {!isInstalled && (
+          <button onClick={handleInstall} className="nb-btn"
+            style={{display:'flex',alignItems:'center',gap:6,padding:'7px 12px',borderRadius:24,border:'1px solid rgba(139,92,246,0.38)',cursor:'pointer',fontWeight:700,fontSize:12,background:'linear-gradient(135deg,rgba(139,92,246,0.28),rgba(59,130,246,0.18))',color:'#fff',whiteSpace:'nowrap',boxShadow:'0 0 12px rgba(139,92,246,0.22)',position:'relative'}}>
+            <span style={{fontSize:13}}>⬇️</span><span>Install</span>
+          </button>
+        )}
+
         {/* Upload button */}
         {(isWriter||isTalent) && (
           <button onClick={e=>withRipple(e,()=>{playTick();setShowPostForm(true);})} className="nb-btn"
