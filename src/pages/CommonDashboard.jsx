@@ -113,41 +113,126 @@ const BackToDashboardBtn = ({ onClick }) => (
   </button>
 );
 
-// ── BidModal (unchanged) ───────────────────────────────────────
-const BidModal = ({ work, category, onClose, bids, user, submitBid }) => {
-  const [tokens,     setTokens]     = useState(5);
-  const [step,       setStep]       = useState(1);
-  const [screenshot, setScreenshot] = useState('');
+const caasRequest = async (action, body) => {
+  const response = await fetch('/api/caas', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...body }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'The payment service could not complete the request.');
+  return result;
+};
+
+export const BidModal = ({ work, category, onClose, bids, user, submitBid }) => {
+  const [tokens, setTokens] = useState(5);
+  const [step, setStep] = useState(1);
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [externalTrxId, setExternalTrxId] = useState('');
+  const [requestCorrelator, setRequestCorrelator] = useState('');
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [paymentMessage, setPaymentMessage] = useState('');
 
   const myBids = (bids || [])
-    .filter(b => b.workId === work.id && b.userEmail?.toLowerCase() === user?.email?.toLowerCase())
+    .filter(b => b.workId === work.id
+      && b.userEmail?.toLowerCase() === user?.email?.toLowerCase()
+      && b.paymentProvider === 'applink-caas'
+      && b.paymentStatus === 'paid'
+      && b.externalTrxId)
     .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   const latestBid = myBids[0] || null;
-
-  const amount   = tokens === 5 ? 5 : 2;
+  const amount = tokens === 5 ? 5 : 2;
   const workLink = work.fileUrl || work.fullStoryFile || '';
-  const workId   = work.id || work.Name || '';
+  const workId = work.id || work.Name || '';
+  const workTitle = work.title || work.Name || 'Untitled work';
+  const closeIfIdle = () => { if (!busy && !paymentConfirmed) onClose(); };
+
+  const startPayment = async () => {
+    const digits = phone.replace(/\D/g, '');
+    const subscriber = digits.startsWith('880') ? digits : digits.startsWith('0') ? `88${digits}` : digits;
+    if (!/^8801[94]\d{8}$/.test(subscriber)) {
+      setError('Enter a valid Banglalink number starting with 019 or 014.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const result = await caasRequest('initiate', {
+        phone: subscriber, tokens, category, workId, workTitle, email: user?.email,
+      });
+      setExternalTrxId(result.externalTrxId);
+      setRequestCorrelator(result.requestCorrelator);
+      setPaymentConfirmed(false);
+      setStep(3);
+      setPaymentMessage('OTP sent. Enter the code sent to your Banglalink number.');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveConfirmedBid = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const submitted = await submitBid(category, workId, workTitle, tokens, {
+        provider: 'applink-caas', status: 'paid', externalTrxId,
+      }, workLink);
+      if (submitted) onClose();
+      else setPaymentMessage('Payment is confirmed. Your bid was not saved; retry below without paying again.');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verifyOtp = async () => {
+    if (!/^\d{4,8}$/.test(otp)) {
+      setError('Enter the OTP sent to your phone.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await caasRequest('verify', { externalTrxId, requestCorrelator, phone, otp });
+      setPaymentConfirmed(true);
+      setPaymentMessage('Payment confirmed. Submitting your promotion bid…');
+      const submitted = await submitBid(category, workId, workTitle, tokens, {
+        provider: 'applink-caas', status: 'paid', externalTrxId,
+      }, workLink);
+      if (submitted) onClose();
+      else setPaymentMessage('Payment is confirmed. Your bid was not saved; retry below without paying again.');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (step === 1) return (
-    <div style={moOverlay} onClick={onClose}>
+    <div style={moOverlay} role="dialog" aria-modal="true" aria-labelledby="caas-title" onClick={closeIfIdle}>
       <div style={moBox} onClick={e => e.stopPropagation()}>
-        <h3 style={{ marginTop:0,color:'rgba(255,255,255,0.9)' }}>💰 Promote Your Work</h3>
+        <h3 id="caas-title" style={{ marginTop:0,color:'rgba(255,255,255,0.9)' }}>💰 Promote Your Work</h3>
         {latestBid && (
           <div style={{ background:latestBid.status==='approved'?'#eefaf3':latestBid.status==='rejected'?'#fff0f0':'#fff8e1', borderRadius:10, padding:'9px 11px', fontSize:12, marginBottom:12, color:'#4a4a4a' }}>
             Previous bid: <strong style={{ textTransform:'capitalize', color:latestBid.status==='approved'?'#00875a':latestBid.status==='rejected'?'#c0392b':'#b7791f' }}>{latestBid.status}</strong>
             <span style={{ marginLeft:6 }}>— you can submit a new promotion bid anytime.</span>
           </div>
         )}
-        <p style={{ fontSize:13, color:'#636e72', marginBottom:14 }}>"{work.title||work.Name}" — Will appear at the top of the dashboard.</p>
+        <p style={{ fontSize:13, color:'#636e72', marginBottom:14 }}>"{workTitle}" — Will appear at the top of the dashboard.</p>
         <div style={{ display:'flex', gap:10, marginBottom:16 }}>
           {[
-            { t:5, price:'$5', label:'Featured · 30 days', color:'#d4a017' },
-            { t:2, price:'$2', label:'Promoted · 7 days', color:'#94a3b8' },
+            { t:5, price:'৳5', label:'Featured · 30 days', color:'#d4a017' },
+            { t:2, price:'৳2', label:'Promoted · 7 days', color:'#94a3b8' },
           ].map(opt => (
             <div key={opt.t} onClick={() => setTokens(opt.t)}
               style={{ flex:1, padding:14, borderRadius:12, border:`2px solid ${tokens===opt.t?opt.color:'#eee'}`,
                 cursor:'pointer', textAlign:'center', background: tokens===opt.t?'#fffbee':'#fff', transition:'all 0.15s' }}>
-              <div style={{ fontSize:24 }}></div>
               <div style={{ fontWeight:700, fontSize:14 }}>{opt.t} Tokens</div>
               <div style={{ fontSize:13, color:'#2d3436', fontWeight:600 }}>{opt.price}</div>
               <div style={{ fontSize:11, color:'#00b894', marginTop:4 }}>{opt.label}</div>
@@ -155,18 +240,18 @@ const BidModal = ({ work, category, onClose, bids, user, submitBid }) => {
           ))}
         </div>
         <div style={{ background:'#f0f4ff', borderRadius:10, padding:'10px 12px', fontSize:12, color:'#4834d4', marginBottom:14 }}>
-          ℹ️ Admin will review your bid and payment. Once approved, your work goes to the top immediately.
+          Pay securely from a Banglalink mobile account. The charge happens only after you confirm the OTP.
         </div>
         {workLink && (
           <div style={{ background:'#f8f9fa', borderRadius:10, padding:'10px 12px', fontSize:12, marginBottom:14 }}>
             <span style={{ color:'#636e72' }}>Work link: </span>
-            <a href={workLink} target="_blank" rel="noreferrer" style={{ color:'#6c5ce7', fontWeight:600 }}>🔗 {work.title||work.Name}</a>
+            <a href={workLink} target="_blank" rel="noreferrer" style={{ color:'#6c5ce7', fontWeight:600 }}>🔗 {workTitle}</a>
           </div>
         )}
         <div style={{ display:'flex', gap:10 }}>
           <button onClick={onClose} style={{ flex:1, padding:10, borderRadius:10, border:'1px solid #eee', cursor:'pointer', background:'#f8f9fa' }}>Cancel</button>
-          <button onClick={() => setStep(2)} style={{ flex:1, padding:10, borderRadius:10, border:'none', background:'#2d3436', color:'#fff', cursor:'pointer', fontWeight:'bold' }}>
-            Next → Pay ${amount}
+          <button onClick={() => { setError(''); setStep(2); }} style={{ flex:1, padding:10, borderRadius:10, border:'none', background:'#2d3436', color:'#fff', cursor:'pointer', fontWeight:'bold' }}>
+            Next → Pay ৳{amount}
           </button>
         </div>
       </div>
@@ -174,58 +259,61 @@ const BidModal = ({ work, category, onClose, bids, user, submitBid }) => {
   );
 
   return (
-    <div style={moOverlay} onClick={onClose}>
+    <div style={moOverlay} role="dialog" aria-modal="true" aria-labelledby="caas-title" onClick={closeIfIdle}>
       <div style={{ ...moBox, maxWidth:460 }} onClick={e => e.stopPropagation()}>
-        <h3 style={{ marginTop:0,color:'rgba(255,255,255,0.9)',textAlign:'center' }}>💳 Payment Details</h3>
+        <h3 id="caas-title" style={{ marginTop:0,color:'rgba(255,255,255,0.9)',textAlign:'center' }}>
+          {step === 2 ? '📱 Banglalink payment' : '🔐 Confirm payment'}
+        </h3>
         <p style={{ fontSize:13, color:'#636e72', textAlign:'center', marginBottom:16 }}>
-          Send <strong style={{ color:'#2d3436', fontSize:16 }}>${amount}</strong> to one of the numbers below, then paste your payment screenshot link.
+          {step === 2
+            ? <>Pay <strong style={{ color:'#2d3436', fontSize:16 }}>৳{amount}</strong> for {tokens === 5 ? 'Featured · 30 days' : 'Promoted · 7 days'} promotion.</>
+            : <>AppLink sent an OTP to your Banglalink number. Enter it to authorize the ৳{amount} charge.</>}
         </p>
-        <div style={{ display:'flex', gap:10, marginBottom:14 }}>
-          <div style={{ flex:1, background:'linear-gradient(135deg,#e91e8c,#c2185b)', borderRadius:14, padding:'14px 12px', color:'#fff', textAlign:'center' }}>
-            <div style={{ fontSize:22, marginBottom:4 }}>📱</div>
-            <div style={{ fontWeight:800, fontSize:13, letterSpacing:1 }}>bKash</div>
-            <div style={{ fontSize:16, fontWeight:700, margin:'6px 0', letterSpacing:2 }}>01XXXXXXXXX</div>
-            <div style={{ fontSize:11, opacity:0.85 }}>Send Money → Personal</div>
+        {step === 2 ? (
+          <div style={{ marginBottom:14 }}>
+            <label htmlFor="caas-phone" style={{ fontSize:12, fontWeight:700, color:'#636e72', display:'block', marginBottom:6 }}>Banglalink number</label>
+            <input id="caas-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="019XXXXXXXX or 014XXXXXXXX"
+              value={phone} onChange={e => setPhone(e.target.value)}
+              style={{ width:'100%', padding:'10px 12px', borderRadius:10, border:'1.5px solid #eee', boxSizing:'border-box', fontSize:14 }}
+            />
+            <p style={{ fontSize:11, color:'#94a3b8', margin:'4px 0 0' }}>The subscriber confirms and authorizes the charge with an OTP.</p>
           </div>
-          <div style={{ flex:1, background:'linear-gradient(135deg,#f97316,#ea580c)', borderRadius:14, padding:'14px 12px', color:'#fff', textAlign:'center' }}>
-            <div style={{ fontSize:22, marginBottom:4 }}>📱</div>
-            <div style={{ fontWeight:800, fontSize:13, letterSpacing:1 }}>Nagad</div>
-            <div style={{ fontSize:16, fontWeight:700, margin:'6px 0', letterSpacing:2 }}>01XXXXXXXXX</div>
-            <div style={{ fontSize:11, opacity:0.85 }}>Send Money → Personal</div>
+        ) : (
+          <div style={{ marginBottom:14 }}>
+            {!paymentConfirmed && (
+              <>
+                <label htmlFor="caas-otp" style={{ fontSize:12, fontWeight:700, color:'#636e72', display:'block', marginBottom:6 }}>OTP</label>
+                <input id="caas-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="Enter OTP"
+                  value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                  style={{ width:'100%', padding:'10px 12px', borderRadius:10, border:'1.5px solid #eee', boxSizing:'border-box', fontSize:14 }}
+                />
+              </>
+            )}
+            {paymentMessage && <p role="status" style={{ fontSize:12, color:'#4834d4' }}>{paymentMessage}</p>}
           </div>
-        </div>
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', background:'#f0f4ff', borderRadius:10, padding:'10px 14px', marginBottom:14 }}>
-          <span style={{ fontSize:13, color:'#4834d4', fontWeight:600 }}>Plan: {tokens===5?'◆ Featured · 30 days':'▪ Promoted · 7 daysity'}</span>
-          <span style={{ fontSize:16, fontWeight:800, color:'#2d3436' }}>${amount}</span>
-        </div>
-        <div style={{ marginBottom:14 }}>
-          <label style={{ fontSize:12, fontWeight:700, color:'#636e72', display:'block', marginBottom:6 }}>📸 Payment Screenshot Link *</label>
-          <input type="url" placeholder="Upload screenshot to Google Drive and paste link here..."
-            value={screenshot} onChange={e => setScreenshot(e.target.value)}
-            style={{ width:'100%', padding:'10px 12px', borderRadius:10, border:'1.5px solid #eee', boxSizing:'border-box', fontSize:13 }}
-          />
-          <p style={{ fontSize:11, color:'#94a3b8', margin:'4px 0 0' }}>Upload your payment screenshot to Google Drive → Share → Anyone with link → paste here.</p>
-        </div>
-        <div style={{ background:'#fff9db', borderRadius:10, padding:'10px 14px', fontSize:12, color:'#636e72', marginBottom:14 }}>
-          <strong style={{ color:'#f39c12' }}>⚠️ Important:</strong> Admin will verify your payment screenshot before approving. Approval is usually within 24 hours.
-        </div>
+        )}
+        {error && <p role="alert" style={{ fontSize:12, color:'#c0392b', marginBottom:14 }}>{error}</p>}
         <div style={{ display:'flex', gap:10 }}>
-          <button onClick={() => setStep(1)} style={{ flex:1, padding:10, borderRadius:10, border:'1px solid #eee', cursor:'pointer', background:'#f8f9fa' }}>← Back</button>
-          <button
-            onClick={() => {
-              if (!screenshot.trim()) return alert("Please paste your payment screenshot link!");
-              submitBid(category, workId, work.title||work.Name, tokens, screenshot.trim(), workLink);
-              onClose();
-            }}
-            style={{ flex:2, padding:10, borderRadius:10, border:'none', background:'linear-gradient(135deg,#2d3436,#1a2025)', color:'#fff', cursor:'pointer', fontWeight:'bold', fontSize:13 }}>
-            ✅ I've Paid — Submit Bid
+          <button disabled={busy || (step === 3 && paymentConfirmed)} onClick={() => { setError(''); setStep(step === 3 ? 2 : 1); }}
+            style={{ flex:1, padding:10, borderRadius:10, border:'1px solid #eee', cursor:busy || (step === 3 && paymentConfirmed)?'not-allowed':'pointer', background:'#f8f9fa' }}>
+            ← Back
           </button>
+          {step === 2 ? (
+            <button disabled={busy} onClick={startPayment}
+              style={{ flex:2, padding:10, borderRadius:10, border:'none', background:'#2d3436', color:'#fff', cursor:busy?'wait':'pointer', fontWeight:'bold', fontSize:13 }}>
+              {busy ? 'Sending OTP…' : `Send OTP · ৳${amount}`}
+            </button>
+          ) : (
+            <button disabled={busy} onClick={paymentConfirmed ? saveConfirmedBid : verifyOtp}
+              style={{ flex:2, padding:10, borderRadius:10, border:'none', background:'#2d3436', color:'#fff', cursor:busy?'wait':'pointer', fontWeight:'bold', fontSize:13 }}>
+              {busy ? 'Processing…' : paymentConfirmed ? 'Retry saving bid' : `Verify OTP · Pay ৳${amount}`}
+            </button>
+          )}
         </div>
       </div>
     </div>
   );
 };
-
 export default function CommonDashboard({ pendingProfile, onClearPending }) {
   const {
     user, stories, setStories, requests,

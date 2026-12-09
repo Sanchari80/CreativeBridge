@@ -332,23 +332,29 @@ export const AppProvider = ({ children, db }) => {
   };
 
   // ── Bid submit ─────────────────────────────────────────────────
-  const submitBid = async (category, workId, workTitle, tokens, paymentScreenshot, workLink) => {
-    if (!user) return alert("Please Login!");
+  const submitBid = async (category, workId, workTitle, tokens, payment, workLink) => {
+    if (!user) { alert("Please Login!"); return false; }
+    if (payment?.provider !== 'applink-caas' || payment?.status !== 'paid' || !payment?.externalTrxId) {
+      alert("A confirmed AppLink payment is required before submitting a promotion.");
+      return false;
+    }
     const amount = tokens === 5 ? 5 : 2;
     try {
-      const bidRef = push(ref(db, 'bids'));
+      const bidRef = ref(db, `bids/${payment.externalTrxId}`);
       await set(bidRef, {
         userEmail:         user.email,
         userEmailKey:      user.email.replace(/\./g, ','),
         userName:          user.name || '',
         userPic:           user.profilePic || '/icon.png',
         category, workId, workTitle, tokens, amount,
-        paymentScreenshot: paymentScreenshot || '',
+        paymentProvider:   payment.provider,
+        paymentStatus:     payment.status,
+        externalTrxId:     payment.externalTrxId,
         workLink:          workLink || '',
         status:            'pending',
         timestamp:         Date.now()
       });
-      await push(ref(db, 'adminNotifications'), {
+      await set(ref(db, `adminNotifications/${payment.externalTrxId}`), {
         type:        'new_bid',
         bidId:       bidRef.key,
         userName:    user.name || '',
@@ -356,15 +362,22 @@ export const AppProvider = ({ children, db }) => {
         userEmail:   user.email,
         workTitle, category, tokens, amount,
         workLink:    workLink || '',
-        paymentScreenshot: paymentScreenshot || '',
+        paymentProvider: payment.provider,
+        paymentStatus:   payment.status,
+        externalTrxId:   payment.externalTrxId,
         read:        false,
         timestamp:   Date.now()
       });
-      alert("Bid submitted! Admin will verify and approve within 24 hours.");
-    } catch(e) { alert("Bid failed: " + e.message); }
+      alert("Payment confirmed and promotion bid submitted for admin review.");
+      return true;
+    } catch(e) { alert("Bid failed: " + e.message); return false; }
   };
 
   const approveBid = async (bid) => {
+    if (bid.paymentProvider !== 'applink-caas' || bid.paymentStatus !== 'paid' || !bid.externalTrxId) {
+      alert("This promotion cannot be approved without a confirmed AppLink payment.");
+      return;
+    }
     try {
       const now = Date.now();
       const updates = {};

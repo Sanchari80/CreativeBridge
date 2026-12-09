@@ -29,9 +29,11 @@ const AdminDashboard = () => {
     return () => unsub();
   }, []);
 
-  const pendingBids     = bids.filter(b => b.status === 'pending');
-  const approvedBids    = bids.filter(b => b.status === 'approved');
-  const rejectedBids    = bids.filter(b => b.status === 'rejected');
+  const paidCaasBids    = bids.filter(b =>
+    b.paymentProvider === 'applink-caas' && b.paymentStatus === 'paid' && b.externalTrxId);
+  const pendingBids     = paidCaasBids.filter(b => b.status === 'pending');
+  const approvedBids    = paidCaasBids.filter(b => b.status === 'approved');
+  const rejectedBids    = paidCaasBids.filter(b => b.status === 'rejected');
   const totalRevenue    = approvedBids.reduce((s, b) => s + (b.amount || 0), 0);
   const unreadNotifs    = adminNotifications.filter(n => !n.read).length;
 
@@ -93,7 +95,7 @@ const AdminDashboard = () => {
                   {n.type === 'new_release' ? '🎬' : '💰'} {n.title || n.workTitle}
                 </div>
                 <div style={{ fontSize:12, color:'#636e72' }}>
-                  {n.userName} · ${n.paymentAmount || n.amount}
+                  {n.userName} · {n.type === 'new_bid' ? '৳' : '$'}{n.paymentAmount || n.amount}
                   {n.type === 'new_release' && ` · ${n.releaseType === 'drama' ? 'Drama' : 'Ad'}`}
                 </div>
                 {n.paymentScreenshot && (
@@ -111,7 +113,7 @@ const AdminDashboard = () => {
           { label:'Pending Bids',     value:pendingBids.length,     color:'#f39c12', icon:'⏳' },
           { label:'Approved Bids',    value:approvedBids.length,    color:'#2ecc71', icon:'✅' },
           { label:'Rejected Bids',    value:rejectedBids.length,    color:'#e74c3c', icon:'❌' },
-          { label:'Bid Revenue',      value:`$${totalRevenue}`,     color:'#6c5ce7', icon:'💰' },
+          { label:'Bid Revenue',      value:`৳${totalRevenue}`,     color:'#6c5ce7', icon:'💰' },
           { label:'Pending Releases', value:pendingReleases.length, color:'#f39c12', icon:'🎬' },
           { label:'Release Revenue',  value:`$${releaseRevenue}`,   color:'#00b894', icon:'📢' },
         ].map((s, i) => (
@@ -161,7 +163,7 @@ const AdminDashboard = () => {
                       <div style={{ fontSize:12, color:'#636e72' }}>{bid.userEmail}</div>
                     </div>
                     <div style={{ textAlign:'right' }}>
-                      <div style={{ fontWeight:800, fontSize:16, color:'#6c5ce7' }}>${bid.amount}</div>
+                      <div style={{ fontWeight:800, fontSize:16, color:'#6c5ce7' }}>৳{bid.amount}</div>
                       <div style={{ fontSize:11, color:'#f39c12' }}>{bid.tokens===5?'🥇 Top Priority':'🥈 2nd Priority'}</div>
                     </div>
                   </div>
@@ -174,6 +176,14 @@ const AdminDashboard = () => {
                     <span style={{ ...infoValue, textTransform:'capitalize' }}>{bid.category}</span>
                   </div>
                   <div style={infoRow}>
+                    <span style={infoLabel}>Payment</span>
+                    <span style={infoValue}>
+                      {bid.paymentProvider === 'applink-caas' && bid.paymentStatus === 'paid'
+                        ? `AppLink CaaS · ${bid.externalTrxId}`
+                        : 'Not confirmed — cannot approve'}
+                    </span>
+                  </div>
+                  <div style={infoRow}>
                     <span style={infoLabel}>Submitted</span>
                     <span style={infoValue}>{bid.timestamp ? new Date(bid.timestamp).toLocaleString() : '-'}</span>
                   </div>
@@ -181,12 +191,18 @@ const AdminDashboard = () => {
                     {bid.workLink && (
                       <a href={bid.workLink} target="_blank" rel="noreferrer" style={linkBtn}>🔗 View Work</a>
                     )}
-                    {bid.paymentScreenshot && (
-                      <a href={bid.paymentScreenshot} target="_blank" rel="noreferrer" style={linkBtn}>📸 View Screenshot →</a>
-                    )}
                   </div>
                   <div style={{ display:'flex', gap:10, marginTop:10 }}>
-                    <button onClick={() => handleApproveBid(bid)} style={approveBtn}>✅ Approve</button>
+                    <button
+                      onClick={() => handleApproveBid(bid)}
+                      disabled={bid.paymentProvider !== 'applink-caas' || bid.paymentStatus !== 'paid' || !bid.externalTrxId}
+                      style={{
+                        ...approveBtn,
+                        opacity: bid.paymentProvider === 'applink-caas' && bid.paymentStatus === 'paid' && bid.externalTrxId ? 1 : 0.5,
+                        cursor: bid.paymentProvider === 'applink-caas' && bid.paymentStatus === 'paid' && bid.externalTrxId ? 'pointer' : 'not-allowed',
+                      }}>
+                      ✅ Approve
+                    </button>
                     <button onClick={() => handleRejectBid(bid)} style={rejectBtn}>❌ Reject</button>
                   </div>
                 </div>
@@ -204,7 +220,7 @@ const AdminDashboard = () => {
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                       <div>
                         <div style={{ fontWeight:600, fontSize:13 }}>{bid.workTitle}</div>
-                        <div style={{ fontSize:12, color:'#636e72' }}>{bid.userName} · {bid.category} · ${bid.amount}</div>
+                        <div style={{ fontSize:12, color:'#636e72' }}>{bid.userName} · {bid.category} · ৳{bid.amount}</div>
                       </div>
                       <span style={{ fontSize:12, fontWeight:700, color:statusColor(bid.status), textTransform:'capitalize', background:bid.status==='approved'?'#d4edda':'#fdecea', padding:'3px 10px', borderRadius:20 }}>
                         {bid.status}

@@ -294,7 +294,7 @@ const NotificationSystem = ({ onBack, onViewProfile }) => {
                     <div style={{marginTop:8,display:'flex',gap:6,flexWrap:'wrap'}}>
                       <span style={{fontSize:10,background:scheme.bg,color:scheme.text,padding:'3px 10px',borderRadius:20,fontWeight:700,border:`1px solid ${scheme.border}`}}>{item.category}</span>
                       <span style={{fontSize:10,background:N.purple.bg,color:N.purple.text,padding:'3px 10px',borderRadius:20,fontWeight:700,border:`1px solid ${N.purple.border}`}}>
-                        {item.tokens===5?'🥇 Top':'🥈 2nd'} · ${item.amount}
+                        {item.tokens===5?'🥇 Top':'🥈 2nd'} · ৳{item.amount}
                       </span>
                     </div>
                     <div style={{fontSize:9,color:'rgba(147,197,253,0.3)',marginTop:6,letterSpacing:0.5}}>{fTime(item.timestamp)}</div>
