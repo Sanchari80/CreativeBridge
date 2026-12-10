@@ -10,7 +10,7 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.js',
-      includeAssets: ['icon.png', 'icon-192.png', 'apple-touch-icon.png', 'SKT logo.jpg'],
+      includeAssets: ['icon.png', 'icon-192.png', 'apple-touch-icon.png', 'SKTix.jpg'],
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff2}'],

@@ -192,10 +192,10 @@ function App() {
 
       {/* ── Footer ── */}
       <footer style={footerStyle}>
-        <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
-          <img src="/SKT logo.jpg" alt="SKT Logo" style={{ width:20, borderRadius:5, opacity:0.85 }}/>
-          <span style={{ fontSize:11, fontWeight:700, letterSpacing:2, color:'rgba(147,197,253,0.65)' }}>
-            CREATIVE BRIDGE • SKT
+        <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:6,maxWidth:'100%',flexWrap:'wrap'}}>
+          <img src="/SKTix.jpg" alt="SKTix logo" style={{ width:24, height:24, objectFit:'cover', borderRadius:5, opacity:0.95, flexShrink:0 }}/>
+          <span style={{ fontSize:11, fontWeight:700, letterSpacing:0.6, color:'rgba(147,197,253,0.75)' }}>
+            Creative Bridge · Powered by SKTix
           </span>
         </div>
         <div style={{ fontSize:'0.62rem', color:'rgba(147,197,253,0.3)', marginTop:2 }}>
