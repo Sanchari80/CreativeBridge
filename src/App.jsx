@@ -123,7 +123,7 @@ function App() {
 
       {/* ── Animated CSS Background ── */}
       <div style={bgWrapper}>
-        <div style={bgOverlay}></div>
+        <div className="cinematic-backdrop"></div>
       </div>
 
       {/* ── Navbar ── */}
@@ -220,19 +220,6 @@ const bgWrapper = {
   width: '100%', height: '100%',
   zIndex: -1,
   overflow: 'hidden',
-};
-
-const bgOverlay = {
-  position: 'absolute',
-  inset: 0,
-  background: `
-    radial-gradient(ellipse 80% 60% at 15% 20%, rgba(108,92,231,0.35) 0%, transparent 60%),
-    radial-gradient(ellipse 70% 60% at 85% 80%, rgba(0,196,140,0.28) 0%, transparent 60%),
-    radial-gradient(ellipse 60% 70% at 80% 15%, rgba(255,91,168,0.22) 0%, transparent 55%),
-    radial-gradient(ellipse 65% 55% at 20% 85%, rgba(255,107,71,0.20) 0%, transparent 55%),
-    radial-gradient(ellipse 50% 50% at 50% 50%, rgba(201,168,76,0.12) 0%, transparent 70%),
-    linear-gradient(135deg, #0c0c1e 0%, #120820 40%, #0c1a1e 100%)
-  `,
 };
 
 // ── Dark notification panel (text clearly visible) ────────────

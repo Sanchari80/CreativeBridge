@@ -22,6 +22,7 @@ test('AppLink promotion checkout stays within the viewport and submits after con
 
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(/Previous bid:/)).toHaveCount(0);
+  await expect(dialog.getByText(/AppLink CaaS/)).toBeVisible();
   const assertDialogFits = async () => {
     const dimensions = await dialog.evaluate(element => {
       const rect = element.getBoundingClientRect();

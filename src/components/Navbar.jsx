@@ -57,7 +57,7 @@ const NAV_ITEMS = {
 
 // ── Logo with floating music notes ────────────────────────────
 const AnimatedLogo = ({ onClick, mobile }) => (
-  <div onClick={onClick} style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', position:'relative', minWidth:0 }}>
+  <div onClick={onClick} className={mobile?'mobile-brand':''} style={{ display:'flex', alignItems:'center', gap:8, cursor:'pointer', position:'relative', minWidth:0 }}>
     {/* Floating notes — desktop only */}
     {!mobile && <div style={{ position:'absolute', left:-8, top:-8, fontSize:9, color:'rgba(147,197,253,0.5)', animation:'nb-note 2s ease-in-out infinite', pointerEvents:'none' }}>♪</div>}
     {!mobile && <div style={{ position:'absolute', right:-4, bottom:-6, fontSize:10, color:'rgba(139,92,246,0.5)', animation:'nb-note 2.5s ease-in-out 0.5s infinite', pointerEvents:'none' }}>♫</div>}
@@ -72,8 +72,8 @@ const AnimatedLogo = ({ onClick, mobile }) => (
     }}>🎬</div>
 
     {/* Brand name */}
-    <div style={{ minWidth:0, overflow:'hidden' }}>
-      <div style={{
+    <div className={mobile?'mobile-brand-copy':''} style={{ minWidth:0, overflow:'hidden' }}>
+      <div className={`brand-title${mobile?' mobile-brand-title':''}`} style={{
         fontFamily:"'Playfair Display',Georgia,serif",
         fontWeight:800, fontSize: mobile ? '0.95rem' : '1.05rem',
         background:'linear-gradient(135deg,#e2e8f0,#93c5fd,#c4b5fd)',
@@ -382,6 +382,12 @@ const Navbar = ({ view, setView, setShowNotifications, showNotifications, setSho
             <span>🔔 Notifications</span>
             {notifCount>0&&<span style={{background:'#ef4444',color:'#fff',borderRadius:'50%',padding:'1px 6px',fontSize:10,fontWeight:800}}>{notifCount}</span>}
           </button>
+          {notificationStatus !== 'granted' && notificationStatus !== 'unsupported' && (
+            <button onClick={() => { enableNotifications(); setMenuOpen(false); }} className="mobile-drawer-alerts nb-btn"
+              style={{width:'100%',marginTop:6,padding:'10px 14px',borderRadius:12,border:'1px solid rgba(245,158,11,0.28)',cursor:'pointer',fontWeight:700,fontSize:12,background:'rgba(245,158,11,0.08)',color:'#fde68a',display:'flex',alignItems:'center',gap:8}}>
+              🔔 Enable alerts
+            </button>
+          )}
 
           {/* Upload */}
           {(isWriter||isTalent)&&(
@@ -405,21 +411,21 @@ const Navbar = ({ view, setView, setShowNotifications, showNotifications, setSho
   // ── MOBILE NAVBAR ──────────────────────────────────────────
   if (isMobile) return (
     <>
-      <nav style={{...navBg,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 14px',height:58}}>
+      <nav className="mobile-navbar" style={{...navBg,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 14px',height:58}}>
         <AnimatedLogo onClick={()=>go('dashboard')} mobile={true}/>
-        <div style={{display:'flex',alignItems:'center',gap:8}}>
+        <div className="mobile-navbar-actions" style={{display:'flex',alignItems:'center',gap:8}}>
           {/* Live */}
-          <div style={{display:'flex',alignItems:'center',gap:4,background:'rgba(16,185,129,0.1)',border:'1px solid rgba(16,185,129,0.2)',padding:'3px 8px',borderRadius:20}}>
+          <div className="mobile-live-count" style={{display:'flex',alignItems:'center',gap:4,background:'rgba(16,185,129,0.1)',border:'1px solid rgba(16,185,129,0.2)',padding:'3px 8px',borderRadius:20}}>
             <div style={{width:5,height:5,borderRadius:'50%',background:'#10b981'}}/>
             <span style={{fontSize:9,color:'#10b981',fontWeight:700}}>{liveVisitors}</span>
           </div>
           {/* Search shortcut */}
-          <button onClick={e=>withRipple(e,()=>go('search'))} className="nb-btn"
+          <button onClick={e=>withRipple(e,()=>go('search'))} className="nb-btn mobile-search-shortcut"
             style={{background:'rgba(6,182,212,0.1)',border:'1px solid rgba(6,182,212,0.2)',width:34,height:34,borderRadius:'50%',cursor:'pointer',fontSize:15,display:'flex',alignItems:'center',justifyContent:'center',position:'relative'}}>
             🔭
           </button>
           {notificationStatus !== 'granted' && notificationStatus !== 'unsupported' && (
-            <button onClick={enableNotifications} aria-label="Enable notifications"
+            <button onClick={enableNotifications} aria-label="Enable notifications" className="mobile-enable-alerts"
               style={{background:'rgba(245,158,11,0.12)',border:'1px solid rgba(245,158,11,0.25)',width:34,height:34,borderRadius:'50%',cursor:'pointer',fontSize:15,display:'flex',alignItems:'center',justifyContent:'center',position:'relative'}}>
               🔔
             </button>
@@ -427,7 +433,7 @@ const Navbar = ({ view, setView, setShowNotifications, showNotifications, setSho
           {/* Bell */}
           <BellBtn count={notifCount} onClick={handleBell}/>
           {/* Hamburger */}
-          <button onClick={()=>setMenuOpen(true)}
+          <button onClick={()=>setMenuOpen(true)} aria-label="Open menu"
             style={{width:38,height:38,borderRadius:10,background:'linear-gradient(135deg,rgba(139,92,246,0.3),rgba(59,130,246,0.2))',border:'1px solid rgba(139,92,246,0.3)',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:4,flexShrink:0}}>
             {[0,1,2].map(i=>(
               <div key={i} style={{width:i===1?12:16,height:2,background:i===1?'rgba(139,92,246,0.8)':'rgba(255,255,255,0.7)',borderRadius:2}}/>
@@ -441,7 +447,7 @@ const Navbar = ({ view, setView, setShowNotifications, showNotifications, setSho
 
   // ── DESKTOP NAVBAR ─────────────────────────────────────────
   return (
-    <nav style={{...navBg,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 4%',height:62,minHeight:62}}>
+    <nav className="desktop-navbar" style={{...navBg,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 4%',height:62,minHeight:62}}>
 
       {/* Left: Logo + Live */}
       <div style={{display:'flex',alignItems:'center',gap:12,flexShrink:0}}>

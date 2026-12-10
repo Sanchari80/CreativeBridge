@@ -231,16 +231,16 @@ export const BidModal = ({ work, category, onClose, bids, user, submitBid }) => 
             { t:2, price:'৳2', label:'Promoted · 7 days', color:'#94a3b8' },
           ].map(opt => (
             <div key={opt.t} onClick={() => setTokens(opt.t)}
-              style={{ flex:1, padding:14, borderRadius:12, border:`2px solid ${tokens===opt.t?opt.color:'#eee'}`,
-                cursor:'pointer', textAlign:'center', background: tokens===opt.t?'#fffbee':'#fff', transition:'all 0.15s' }}>
+              style={{ flex:1, minWidth:0, padding:14, borderRadius:14, border:`1px solid ${tokens===opt.t?'rgba(207,174,112,0.85)':'rgba(255,255,255,0.12)'}`,
+                cursor:'pointer', textAlign:'center', color:'rgba(255,255,255,0.9)', background: tokens===opt.t?'linear-gradient(145deg,rgba(120,91,48,0.32),rgba(21,27,34,0.94))':'rgba(255,255,255,0.035)', transition:'all 0.15s', boxShadow:tokens===opt.t?'0 8px 24px rgba(0,0,0,0.22),inset 0 1px rgba(255,255,255,0.08)':'none' }}>
               <div style={{ fontWeight:700, fontSize:14 }}>{opt.t} Tokens</div>
-              <div style={{ fontSize:13, color:'#2d3436', fontWeight:600 }}>{opt.price}</div>
-              <div style={{ fontSize:11, color:'#00b894', marginTop:4 }}>{opt.label}</div>
+              <div style={{ fontSize:17, color:'#e4c98f', fontWeight:700 }}>{opt.price}</div>
+              <div style={{ fontSize:11, color:'rgba(226,210,177,0.75)', marginTop:4 }}>{opt.label}</div>
             </div>
           ))}
         </div>
-        <div style={{ background:'#f0f4ff', borderRadius:10, padding:'10px 12px', fontSize:12, color:'#4834d4', marginBottom:14 }}>
-          Pay securely from a Banglalink mobile account. The charge happens only after you confirm the OTP.
+        <div style={{ background:'rgba(255,255,255,0.045)', border:'1px solid rgba(207,174,112,0.2)', borderRadius:12, padding:'11px 12px', fontSize:12, color:'rgba(232,237,240,0.82)', marginBottom:14, lineHeight:1.55 }}>
+          <strong style={{ color:'#e4c98f' }}>AppLink CaaS</strong> · Banglalink mobile billing. Confirm the OTP before payment.
         </div>
         {workLink && (
           <div style={{ background:'#f8f9fa', borderRadius:10, padding:'10px 12px', fontSize:12, marginBottom:14 }}>
@@ -613,7 +613,7 @@ const sortWithPromo=(list,category)=>[...list].sort((a,b)=>{
             {promoT>0&&<span style={promoT===5?goldBadge:silverBadge}>{promoT===5?'◆ FEATURED':'▪ PROMOTED'}</span>}
             {!isOwner&&wProfile&&<button onClick={()=>{setExpandedStory(null);setSelectedProfile(wProfile);}} style={{...followBtn,background:'#4834d4',color:'#fff'}}>👤 View Profile</button>}
             {!isOwner&&<button onClick={()=>iFollow?unfollowTalent(writerEmail):followTalent(writerEmail,s.writerName,s.writerPic||'/icon.png')} style={{...followBtn,background:iFollow?'rgba(255,255,255,0.1)':'rgba(196,134,10,0.2)',color:iFollow?'#aaa':'#c4860a'}}>{iFollow?'✓ Following':'+ Follow'}</button>}
-            {isOwner&&<button onClick={()=>setBidModal({work:{...s},category:'writer'})} style={{...followBtn,background:'rgba(162,155,254,0.2)',color:'#a29bfe'}}>💰 Promote</button>}
+            {isOwner&&<button onClick={()=>setBidModal({work:{...s},category:'writer'})} style={promoteButton}>✦ Promote with AppLink</button>}
             {isOwner&&<button onClick={()=>{deleteStory(s.id);setExpandedStory(null);}} style={{...followBtn,background:'rgba(255,71,87,0.2)',color:'#ff4757'}}>Delete</button>}
           </div>
         </div>
@@ -1169,7 +1169,7 @@ const sortWithPromo=(list,category)=>[...list].sort((a,b)=>{
                         </button>
                       </>
                     )}
-                    {isOwner&&<button onClick={e=>withRipple(e,()=>setBidModal({work:w,category:activeTab}))} className="cb-btn" style={{...followBtn,padding:'6px 10px',fontSize:11,background:'linear-gradient(135deg,rgba(245,158,11,0.4),rgba(217,119,6,0.4))'}}>💰</button>}
+                    {isOwner&&<button aria-label={`Promote ${w.title} with AppLink`} onClick={e=>withRipple(e,()=>setBidModal({work:w,category:activeTab}))} className="cb-btn" style={{...promoteButton,padding:'7px 10px',fontSize:11}}>✦ Promote</button>}
                     {isOwner&&<button className="cb-btn"
                       onClick={()=>{
                         if(window.confirm("Delete this work?")){
@@ -1286,7 +1286,7 @@ const SCard=({s,user,saved,toggleSave,onView,onDelete,isFollowing,onFollow,onVie
         {/* Expand hint */}
         {!open&&(
           <div style={{fontSize:9,color:'rgba(100,80,50,0.5)',marginTop:4,textAlign:'right',letterSpacing:0.5}}>
-            tap to open ▼
+            {isOwner&&onBid?'tap to open · promote':'tap to open'} ▼
           </div>
         )}
       </div>
@@ -1322,8 +1322,9 @@ const SCard=({s,user,saved,toggleSave,onView,onDelete,isFollowing,onFollow,onVie
             )}
             {isOwner&&onBid&&(
               <button onClick={e=>{e.stopPropagation();withRipple(e,()=>onBid());}}
-                style={{padding:'7px 8px',background:'rgba(196,134,10,0.15)',color:'#c4860a',border:'1px solid rgba(196,134,10,0.25)',borderRadius:6,cursor:'pointer',fontWeight:700,fontSize:10,position:'relative'}}>
-                💰
+                aria-label="Promote with AppLink"
+                style={{...promoteButton,padding:'7px 10px',fontSize:11}}>
+                ✦ Promote
               </button>
             )}
             {isOwner&&(
@@ -1519,6 +1520,15 @@ const followBtn = {
   color:'#f59e0b', border:'1px solid rgba(245,158,11,0.4)',
   borderRadius:12, cursor:'pointer', fontWeight:700, fontSize:11,
   backdropFilter:'blur(8px)', transition:'all 0.2s',
+};
+const promoteButton = {
+  display:'inline-flex', alignItems:'center', justifyContent:'center', gap:8,
+  padding:'9px 13px', borderRadius:11,
+  border:'1px solid rgba(222,194,139,0.72)',
+  background:'linear-gradient(135deg,#d9c18e,#b38a4d)',
+  color:'#17140e', cursor:'pointer', fontWeight:800, fontSize:12,
+  boxShadow:'0 5px 16px rgba(0,0,0,0.24),inset 0 1px rgba(255,255,255,0.35)',
+  transition:'transform 0.2s,box-shadow 0.2s,filter 0.2s',
 };
 const smallReq  = {
   background:'linear-gradient(135deg,rgba(139,92,246,0.5),rgba(59,130,246,0.5))',
