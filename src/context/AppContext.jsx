@@ -340,35 +340,34 @@ export const AppProvider = ({ children, db }) => {
     }
     const amount = tokens === 5 ? 5 : 2;
     try {
-      const bidRef = ref(db, `bids/${payment.externalTrxId}`);
-      await set(bidRef, {
+      const now = Date.now();
+      const userEmailKey = user.email.replace(/\./g, ',');
+      const bidId = payment.externalTrxId;
+      const updates = {};
+      updates[`/bids/${bidId}`] = {
         userEmail:         user.email,
-        userEmailKey:      user.email.replace(/\./g, ','),
+        userEmailKey,
         userName:          user.name || '',
         userPic:           user.profilePic || '/icon.png',
         category, workId, workTitle, tokens, amount,
         paymentProvider:   payment.provider,
         paymentStatus:     payment.status,
-        externalTrxId:     payment.externalTrxId,
+        externalTrxId:     bidId,
         workLink:          workLink || '',
-        status:            'pending',
-        timestamp:         Date.now()
-      });
-      await set(ref(db, `adminNotifications/${payment.externalTrxId}`), {
-        type:        'new_bid',
-        bidId:       bidRef.key,
-        userName:    user.name || '',
-        userPic:     user.profilePic || '/icon.png',
-        userEmail:   user.email,
-        workTitle, category, tokens, amount,
-        workLink:    workLink || '',
+        status:            'active',
+        timestamp:         now,
+        activatedAt:       now
+      };
+      updates[`/promotedWorks/${category}/${userEmailKey}_${workId}`] = {
+        userEmailKey,
+        workId,
+        tokens,
+        approvedAt: now,
         paymentProvider: payment.provider,
-        paymentStatus:   payment.status,
-        externalTrxId:   payment.externalTrxId,
-        read:        false,
-        timestamp:   Date.now()
-      });
-      alert("Payment confirmed and promotion bid submitted for admin review.");
+        externalTrxId: bidId
+      };
+      await update(ref(db), updates);
+      alert("Payment confirmed. Your promotion is live now.");
       return true;
     } catch(e) { alert("Bid failed: " + e.message); return false; }
   };

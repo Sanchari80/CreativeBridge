@@ -32,9 +32,9 @@ const AdminDashboard = () => {
   const paidCaasBids    = bids.filter(b =>
     b.paymentProvider === 'applink-caas' && b.paymentStatus === 'paid' && b.externalTrxId);
   const pendingBids     = paidCaasBids.filter(b => b.status === 'pending');
-  const approvedBids    = paidCaasBids.filter(b => b.status === 'approved');
+  const activeBids      = paidCaasBids.filter(b => b.status === 'approved' || b.status === 'active');
   const rejectedBids    = paidCaasBids.filter(b => b.status === 'rejected');
-  const totalRevenue    = approvedBids.reduce((s, b) => s + (b.amount || 0), 0);
+  const totalRevenue    = activeBids.reduce((s, b) => s + (b.amount || 0), 0);
   const unreadNotifs    = adminNotifications.filter(n => !n.read).length;
 
   const pendingReleases  = releases.filter(r => r.status === 'pending');
@@ -66,7 +66,7 @@ const AdminDashboard = () => {
     if (window.confirm(`Reject "${r.title}"?`)) rejectRelease(r.id);
   };
 
-  const statusColor = s => s==='approved'?'#2ecc71':s==='rejected'?'#e74c3c':'#f39c12';
+  const statusColor = s => ['approved', 'active'].includes(s)?'#2ecc71':s==='rejected'?'#e74c3c':'#f39c12';
 
   return (
     <div style={{ maxWidth: 800, margin: '0 auto' }}>
@@ -111,7 +111,7 @@ const AdminDashboard = () => {
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))', gap:12, marginBottom:24 }}>
         {[
           { label:'Pending Bids',     value:pendingBids.length,     color:'#f39c12', icon:'⏳' },
-          { label:'Approved Bids',    value:approvedBids.length,    color:'#2ecc71', icon:'✅' },
+          { label:'Active Promotions', value:activeBids.length,      color:'#2ecc71', icon:'✅' },
           { label:'Rejected Bids',    value:rejectedBids.length,    color:'#e74c3c', icon:'❌' },
           { label:'Bid Revenue',      value:`৳${totalRevenue}`,     color:'#6c5ce7', icon:'💰' },
           { label:'Pending Releases', value:pendingReleases.length, color:'#f39c12', icon:'🎬' },
@@ -210,19 +210,19 @@ const AdminDashboard = () => {
             </div>
           )}
 
-          {/* Approved/Rejected history */}
-          {(approvedBids.length > 0 || rejectedBids.length > 0) && (
+          {/* Active/Rejected history */}
+          {(activeBids.length > 0 || rejectedBids.length > 0) && (
             <div style={{ marginTop:24 }}>
               <p style={{ fontSize:12, color:'#adb5bd', textTransform:'uppercase', letterSpacing:1, marginBottom:12 }}>History</p>
               <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                {[...approvedBids, ...rejectedBids].sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)).map((bid,i) => (
+                {[...activeBids, ...rejectedBids].sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)).map((bid,i) => (
                   <div key={i} style={{ ...reviewCard, borderLeft:`4px solid ${statusColor(bid.status)}`, opacity:0.85 }}>
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
                       <div>
                         <div style={{ fontWeight:600, fontSize:13 }}>{bid.workTitle}</div>
                         <div style={{ fontSize:12, color:'#636e72' }}>{bid.userName} · {bid.category} · ৳{bid.amount}</div>
                       </div>
-                      <span style={{ fontSize:12, fontWeight:700, color:statusColor(bid.status), textTransform:'capitalize', background:bid.status==='approved'?'#d4edda':'#fdecea', padding:'3px 10px', borderRadius:20 }}>
+                      <span style={{ fontSize:12, fontWeight:700, color:statusColor(bid.status), textTransform:'capitalize', background:['approved', 'active'].includes(bid.status)?'#d4edda':'#fdecea', padding:'3px 10px', borderRadius:20 }}>
                         {bid.status}
                       </span>
                     </div>

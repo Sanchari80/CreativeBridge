@@ -201,7 +201,7 @@ export const BidModal = ({ work, category, onClose, bids, user, submitBid }) => 
     try {
       await caasRequest('verify', { externalTrxId, requestCorrelator, phone, otp });
       setPaymentConfirmed(true);
-      setPaymentMessage('Payment confirmed. Submitting your promotion bid…');
+      setPaymentMessage('Payment confirmed. Activating your promotion…');
       const submitted = await submitBid(category, workId, workTitle, tokens, {
         provider: 'applink-caas', status: 'paid', externalTrxId,
       }, workLink);
@@ -219,8 +219,8 @@ export const BidModal = ({ work, category, onClose, bids, user, submitBid }) => 
       <div style={moBox} onClick={e => e.stopPropagation()}>
         <h3 id="caas-title" style={{ marginTop:0,color:'rgba(255,255,255,0.9)' }}>💰 Promote Your Work</h3>
         {latestBid && (
-          <div style={{ background:latestBid.status==='approved'?'#eefaf3':latestBid.status==='rejected'?'#fff0f0':'#fff8e1', borderRadius:10, padding:'9px 11px', fontSize:12, marginBottom:12, color:'#4a4a4a' }}>
-            Previous bid: <strong style={{ textTransform:'capitalize', color:latestBid.status==='approved'?'#00875a':latestBid.status==='rejected'?'#c0392b':'#b7791f' }}>{latestBid.status}</strong>
+          <div style={{ background:['approved', 'active'].includes(latestBid.status)?'#eefaf3':latestBid.status==='rejected'?'#fff0f0':'#fff8e1', borderRadius:10, padding:'9px 11px', fontSize:12, marginBottom:12, color:'#4a4a4a' }}>
+            Previous bid: <strong style={{ textTransform:'capitalize', color:['approved', 'active'].includes(latestBid.status)?'#00875a':latestBid.status==='rejected'?'#c0392b':'#b7791f' }}>{latestBid.status}</strong>
             <span style={{ marginLeft:6 }}>— you can submit a new promotion bid anytime.</span>
           </div>
         )}
