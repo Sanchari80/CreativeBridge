@@ -294,13 +294,13 @@ const AuthPage = () => {
   return (
     <div style={{
       width:'100%', maxWidth:'100%', minHeight:'100vh', display:'flex', flexDirection:'column',
-      backgroundImage:"url('/auth background.png')",
+      backgroundImage:"radial-gradient(ellipse 76% 42% at 50% 0%,rgba(195,163,108,0.2),transparent 72%),radial-gradient(ellipse 62% 70% at 8% 72%,rgba(69,125,137,0.24),transparent 72%),linear-gradient(145deg,#192832 0%,#263a43 48%,#1b2932 100%)",
       backgroundSize:'cover', backgroundPosition:'center', backgroundRepeat:'no-repeat',
       fontFamily:"'DM Sans','Segoe UI',sans-serif",
       position:'relative', overflowX:'hidden',
     }}>
-      {/* Dark cinematic overlay */}
-      <div style={{ position:'absolute', inset:0, background:'linear-gradient(135deg,rgba(2,8,24,0.82),rgba(4,10,40,0.78))', backdropFilter:'blur(1px)', zIndex:0 }}/>
+      {/* Soft cinematic overlay */}
+      <div style={{ position:'absolute', inset:0, background:'linear-gradient(135deg,rgba(5,14,25,0.34),rgba(8,18,38,0.3))', backdropFilter:'blur(1px)', zIndex:0 }}/>
 
       {/* Floating musical notes */}
       {['♪','♫','🎬','♩','♪'].map((n,i)=>(

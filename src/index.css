@@ -18,7 +18,7 @@ html {
 
 body {
   font-family: 'DM Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: #080c12;
+  background: #121a20;
   color: #2d3436;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -92,16 +92,16 @@ input:focus, textarea:focus, select:focus {
   position: relative;
 }
 
-/* Restrained cinema lighting: midnight slate, muted teal, and warm brass. */
+/* Restrained cinema lighting: brighter slate, muted teal, and warm brass. */
 .cinematic-backdrop {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 72% 34% at 50% -8%, rgba(184, 151, 92, 0.13), transparent 72%),
-    radial-gradient(ellipse 55% 60% at 0% 40%, rgba(47, 91, 103, 0.16), transparent 72%),
-    radial-gradient(ellipse 58% 64% at 100% 78%, rgba(94, 72, 43, 0.11), transparent 74%),
-    linear-gradient(145deg, #080c12 0%, #101820 48%, #090e13 100%);
+    radial-gradient(ellipse 72% 34% at 50% -8%, rgba(184, 151, 92, 0.19), transparent 72%),
+    radial-gradient(ellipse 55% 60% at 0% 40%, rgba(47, 91, 103, 0.24), transparent 72%),
+    radial-gradient(ellipse 58% 64% at 100% 78%, rgba(94, 72, 43, 0.17), transparent 74%),
+    linear-gradient(145deg, #121a20 0%, #1b2830 48%, #12191f 100%);
 }
 
 .cinematic-backdrop::before {
@@ -119,7 +119,7 @@ input:focus, textarea:focus, select:focus {
   inset: 0;
   content: '';
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 42%, transparent 35%, rgba(0, 0, 0, 0.34) 100%);
+  background: radial-gradient(ellipse at 50% 42%, transparent 35%, rgba(0, 0, 0, 0.16) 100%);
 }
 
 @media (max-width: 420px) {
