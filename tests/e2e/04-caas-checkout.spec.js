@@ -1,14 +1,17 @@
 import { test, expect } from '@playwright/test';
 
-test('AppLink promotion checkout stays within the viewport and submits after confirmed payment', async ({ page }) => {
+test('AppLink promotion checkout supports repeat purchases after confirmed payment', async ({ page }, testInfo) => {
   const apiCalls = [];
+  const externalTrxIds = ['123456789012', '123456789013'];
+  let initiationCount = 0;
   await page.route('**/api/caas', async route => {
     const request = route.request();
     const body = request.postDataJSON();
     apiCalls.push(body);
 
     if (body.action === 'initiate') {
-      return route.fulfill({ json: { externalTrxId: '123456789012', requestCorrelator: '12345678901234567890' } });
+      const index = initiationCount++;
+      return route.fulfill({ json: { externalTrxId: externalTrxIds[index], requestCorrelator: `1234567890123456789${index}` } });
     }
     if (body.action === 'verify') return route.fulfill({ json: { ok: true, statusCode: 'S1000' } });
     return route.fulfill({ status: 404, json: { error: 'Unexpected CaaS route' } });
@@ -23,8 +26,8 @@ test('AppLink promotion checkout stays within the viewport and submits after con
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(/Previous bid:/)).toHaveCount(0);
   await expect(dialog.getByText(/AppLink CaaS/)).toBeVisible();
-  const assertDialogFits = async () => {
-    const dimensions = await dialog.evaluate(element => {
+  const assertDialogFits = async currentDialog => {
+    const dimensions = await currentDialog.evaluate(element => {
       const rect = element.getBoundingClientRect();
       return {
         left: rect.left,
@@ -38,25 +41,41 @@ test('AppLink promotion checkout stays within the viewport and submits after con
     expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
   };
 
-  await expect(dialog.getByRole('heading', { name: 'Promote Your Work' })).toBeVisible();
-  await expect(dialog.getByText('৳5', { exact: true })).toBeVisible();
-  await assertDialogFits();
-  await dialog.getByRole('button', { name: 'Next → Pay ৳5' }).click();
+  const completeCheckout = async () => {
+    const currentDialog = page.getByRole('dialog');
+    await expect(currentDialog.getByRole('heading', { name: 'Promote Your Work' })).toBeVisible();
+    await expect(currentDialog.getByText('৳5', { exact: true })).toBeVisible();
+    await assertDialogFits(currentDialog);
+    await currentDialog.getByRole('button', { name: 'Next → Pay ৳5' }).click();
 
-  await dialog.getByLabel('Banglalink number').fill('01912345678');
-  await assertDialogFits();
-  await dialog.getByRole('button', { name: 'Send OTP · ৳5' }).click();
+    await currentDialog.getByLabel('Banglalink number').fill('01912345678');
+    await assertDialogFits(currentDialog);
+    await currentDialog.getByRole('button', { name: 'Send OTP · ৳5' }).click();
 
-  await dialog.getByLabel('OTP').fill('123456');
-  await assertDialogFits();
-  await dialog.getByRole('button', { name: 'Verify OTP · Pay ৳5' }).click();
-  await expect(page.getByText('Checkout complete')).toBeVisible();
+    await currentDialog.getByLabel('OTP').fill('123456');
+    await assertDialogFits(currentDialog);
+    await currentDialog.getByRole('button', { name: 'Verify OTP · Pay ৳5' }).click();
+    await expect(page.getByRole('heading', { name: 'Promotion is live' })).toBeVisible();
+  };
 
+  await completeCheckout();
+  await expect(page.getByText('Successful demo promotions: 1')).toBeVisible();
+  await expect(page.getByText('No real AppLink charge was made.')).toBeVisible();
+  await page.locator('main').screenshot({ path: testInfo.outputPath('applink-promotion-demo.png') });
+
+  await page.getByRole('button', { name: 'Promote this work again' }).click();
+  await expect(page.getByRole('dialog').getByText(/Previous bid: active/)).toBeVisible();
+  await completeCheckout();
+  await expect(page.getByText('Successful demo promotions: 2')).toBeVisible();
+
+  const submittedBids = await page.evaluate(() => window.__submittedBids);
+  expect(submittedBids).toHaveLength(2);
+  expect(submittedBids.map(bid => bid[4].externalTrxId)).toEqual(externalTrxIds);
+  expect(submittedBids.every(bid => bid[4].status === 'paid' && bid[3] === 5)).toBeTruthy();
   expect(apiCalls).toEqual([
     { action: 'initiate', phone: '8801912345678', tokens: 5, category: 'writer', workId: 'test-work', workTitle: 'Test work', email: 'artist@example.com' },
-    { action: 'verify', externalTrxId: '123456789012', requestCorrelator: '12345678901234567890', phone: '01912345678', otp: '123456' },
+    { action: 'verify', externalTrxId: externalTrxIds[0], requestCorrelator: '12345678901234567890', phone: '01912345678', otp: '123456' },
+    { action: 'initiate', phone: '8801912345678', tokens: 5, category: 'writer', workId: 'test-work', workTitle: 'Test work', email: 'artist@example.com' },
+    { action: 'verify', externalTrxId: externalTrxIds[1], requestCorrelator: '12345678901234567891', phone: '01912345678', otp: '123456' },
   ]);
-  const submittedBid = await page.evaluate(() => window.__submittedBid);
-  expect(submittedBid[3]).toBe(5);
-  expect(submittedBid[4]).toEqual({ provider: 'applink-caas', status: 'paid', externalTrxId: '123456789012' });
 });
