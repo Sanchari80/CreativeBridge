@@ -1,5 +1,6 @@
 import React, { useContext, useState, useEffect, lazy, Suspense } from 'react';
 import { AppContext } from './context/AppContext';
+import { sanitizeUserProfile } from './utils/userProfile.js';
 
 // ── Eager imports — instant load (main pages) ─────────────────
 import AuthPage           from './pages/AuthPage.jsx';
@@ -54,7 +55,7 @@ function App() {
 
   useEffect(() => {
     const savedUser = localStorage.getItem('activeUser');
-    if (savedUser && !user) setUser(JSON.parse(savedUser));
+    if (savedUser && !user) setUser(sanitizeUserProfile(JSON.parse(savedUser)));
   }, [setUser, user]);
 
   // ── Read shareable work-link query params (?profile=&role=&work=) ──

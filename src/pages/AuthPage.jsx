@@ -1,8 +1,9 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { AppContext } from '../context/AppContext';
 import { db } from '../App.jsx';
-import { ref, set, get, child } from "firebase/database";
+import { ref, set, get, child, remove } from "firebase/database";
 import { getAuth, sendPasswordResetEmail, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
+import { sanitizeUserProfile } from '../utils/userProfile.js';
 
 const ROLE_OPTIONS = [
   { value:'Writer',  emoji:'✍️', label:'Writer',          desc:'Scripts & Stories',    color:'#8b5cf6' },
@@ -242,8 +243,16 @@ const AuthPage = () => {
         if (snapshot.exists()) {
           sounds.success();
           const foundUser = snapshot.val();
-          localStorage.setItem('activeUser', JSON.stringify(foundUser));
-          setUser(foundUser);
+          const safeUser = sanitizeUserProfile(foundUser);
+          if (Object.prototype.hasOwnProperty.call(foundUser, 'password')) {
+            try {
+              await remove(ref(db, `users/${emailKey}/password`));
+            } catch (error) {
+              alert("Signed in, but legacy password cleanup failed: " + error.message);
+            }
+          }
+          localStorage.setItem('activeUser', JSON.stringify(safeUser));
+          setUser(safeUser);
           setForm({...EMPTY_FORM});
         } else { alert("Account not found in database."); }
       } catch(error) { alert("Login failed: "+error.message); }
@@ -257,7 +266,7 @@ const AuthPage = () => {
       try {
         sounds.shutter();
         await createUserWithEmailAndPassword(auth, emailInput, passwordInput);
-        const newUser = {...form, email:emailInput, password:passwordInput, id:Date.now(), profilePic:"/icon.png"};
+        const newUser = {...sanitizeUserProfile(form), email:emailInput, id:Date.now(), profilePic:"/icon.png"};
         await set(ref(db,`users/${emailKey}`), newUser);
         localStorage.setItem('activeUser', JSON.stringify(newUser));
         sounds.success();

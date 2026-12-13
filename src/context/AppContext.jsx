@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, useRef } from 'react';
 import { ref, onValue, remove, push, set, update } from "firebase/database";
+import { sanitizeUserProfile } from '../utils/userProfile.js';
 
 export const AppContext = createContext();
 
@@ -34,7 +35,7 @@ export const AppProvider = ({ children, db }) => {
 
   const [user,                setUser]                = useState(() => {
     const s = localStorage.getItem('activeUser');
-    return s ? JSON.parse(s) : null;
+    return s ? sanitizeUserProfile(JSON.parse(s)) : null;
   });
   const [stories,             setStories]             = useState([]);
   const [requests,            setRequests]             = useState([]);
@@ -57,12 +58,14 @@ export const AppProvider = ({ children, db }) => {
   // ── User sync ──────────────────────────────────────────────────
   useEffect(() => {
     if (!user?.email) { localStorage.removeItem('activeUser'); return; }
-    localStorage.setItem('activeUser', JSON.stringify(user));
+    const safeUser = sanitizeUserProfile(user);
+    localStorage.setItem('activeUser', JSON.stringify(safeUser));
     const userKey = user.email.replace(/\./g, ',');
     const unsub = onValue(ref(db, `users/${userKey}`), snap => {
       const data = snap.val();
-      if (data && JSON.stringify(data) !== JSON.stringify(user))
-        setUser(prev => ({ ...prev, ...data }));
+      const safeData = sanitizeUserProfile(data);
+      if (safeData && JSON.stringify(safeData) !== JSON.stringify(safeUser))
+        setUser(prev => sanitizeUserProfile({ ...prev, ...safeData }));
     });
     return () => unsub();
   }, [user?.email, db]);

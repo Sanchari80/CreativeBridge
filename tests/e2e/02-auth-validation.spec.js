@@ -1,4 +1,15 @@
 import { test, expect } from '@playwright/test';
+import { sanitizeUserProfile } from '../../src/utils/userProfile.js';
+
+test('user profile sanitization never retains the authentication password', () => {
+  const profile = sanitizeUserProfile({
+    email: 'member@example.test',
+    name: 'Test Member',
+    password: 'should-not-be-persisted',
+  });
+
+  expect(profile).toEqual({ email: 'member@example.test', name: 'Test Member' });
+});
 
 test('login rejects missing credentials with a visible validation state', async ({ page }) => {
   await page.goto('/');
