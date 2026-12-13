@@ -29,16 +29,21 @@ test('AppLink promotion checkout supports repeat purchases after confirmed payme
   const assertDialogFits = async currentDialog => {
     const dimensions = await currentDialog.evaluate(element => {
       const rect = element.getBoundingClientRect();
+      const navbar = document.querySelector('#caas-checkout-test-navbar');
+      const navbarRect = navbar.getBoundingClientRect();
+      const point = document.elementFromPoint(innerWidth / 2, Math.min(40, navbarRect.bottom - 1));
       return {
         left: rect.left,
         right: rect.right,
         viewportWidth: document.documentElement.clientWidth,
         documentWidth: document.documentElement.scrollWidth,
+        aboveNavbar: element.contains(point),
       };
     });
     expect(dimensions.left).toBeGreaterThanOrEqual(0);
     expect(dimensions.right).toBeLessThanOrEqual(dimensions.viewportWidth);
     expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
+    expect(dimensions.aboveNavbar).toBeTruthy();
   };
 
   const completeCheckout = async () => {
@@ -78,4 +83,34 @@ test('AppLink promotion checkout supports repeat purchases after confirmed payme
     { action: 'initiate', phone: '8801912345678', tokens: 5, category: 'writer', workId: 'test-work', workTitle: 'Test work', email: 'artist@example.com' },
     { action: 'verify', externalTrxId: externalTrxIds[1], requestCorrelator: '12345678901234567891', phone: '01912345678', otp: '123456' },
   ]);
+});
+
+test('Painter My Work offers promotion for each owned artwork', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const { mountTalentWorkActions } = await import('/tests/fixtures/TalentWorkActionsHarness.jsx');
+    mountTalentWorkActions();
+  });
+
+  const promoteButton = page.getByRole('button', { name: 'Promote Test Artwork with AppLink' });
+  for (const width of [320, 350, 375, 390, 414, 430, 768, 900, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(promoteButton).toBeVisible();
+    const layout = await promoteButton.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return {
+        right: rect.right,
+        viewportWidth: document.documentElement.clientWidth,
+        documentWidth: document.documentElement.scrollWidth,
+      };
+    });
+    expect(layout.right).toBeLessThanOrEqual(layout.viewportWidth);
+    expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
+  }
+
+  await promoteButton.click();
+  await expect.poll(() => page.evaluate(() => window.__promotionSelection)).toMatchObject({
+    category: 'painter',
+    work: { id: 'artwork123', title: 'Test Artwork' },
+  });
 });

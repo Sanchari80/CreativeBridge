@@ -1,4 +1,5 @@
 import React, { useContext, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AppContext } from '../context/AppContext';
 import { ref, onValue } from "firebase/database";
 import { db } from '../App.jsx';
@@ -214,7 +215,7 @@ export const BidModal = ({ work, category, onClose, bids, user, submitBid }) => 
     }
   };
 
-  if (step === 1) return (
+  if (step === 1) return createPortal(
     <div style={moOverlay} role="dialog" aria-modal="true" aria-labelledby="caas-title" onClick={closeIfIdle}>
       <div style={moBox} onClick={e => e.stopPropagation()}>
         <h3 id="caas-title" style={{ marginTop:0,color:'rgba(255,255,255,0.9)' }}>💰 Promote Your Work</h3>
@@ -255,10 +256,11 @@ export const BidModal = ({ work, category, onClose, bids, user, submitBid }) => 
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 
-  return (
+  return createPortal(
     <div style={moOverlay} role="dialog" aria-modal="true" aria-labelledby="caas-title" onClick={closeIfIdle}>
       <div style={{ ...moBox, maxWidth:460 }} onClick={e => e.stopPropagation()}>
         <h3 id="caas-title" style={{ marginTop:0,color:'rgba(255,255,255,0.9)',textAlign:'center' }}>
@@ -311,7 +313,8 @@ export const BidModal = ({ work, category, onClose, bids, user, submitBid }) => 
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 export default function CommonDashboard({ pendingProfile, onClearPending }) {

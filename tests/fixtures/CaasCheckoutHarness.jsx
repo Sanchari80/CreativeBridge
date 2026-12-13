@@ -54,8 +54,14 @@ const Checkout = () => {
 };
 
 export const mountCaasCheckout = () => {
+  const navbar = document.createElement('header');
+  navbar.id = 'caas-checkout-test-navbar';
+  navbar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:72px;z-index:200;background:#060c18';
+  document.body.appendChild(navbar);
+
   const root = document.createElement('div');
   root.id = 'caas-checkout-test-root';
+  root.style.cssText = 'position:relative;z-index:1';
   document.body.appendChild(root);
   createRoot(root).render(<Checkout />);
 };

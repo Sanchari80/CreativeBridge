@@ -2,6 +2,7 @@ import React, { useContext, useState, useEffect, useRef } from 'react';
 import { AppContext } from '../context/AppContext';
 import { ref, onValue, push, set } from "firebase/database";
 import { db } from '../App.jsx';
+import { BidModal } from './CommonDashboard.jsx';
 
 const CLOUD_NAME    = 'danbshghf';
 const UPLOAD_PRESET = 'CreativeBridge';
@@ -51,6 +52,23 @@ const withRipple = (e, fn) => {
   fn && fn();
 };
 
+export const TalentWorkActions = ({ work, role, copied, onCopy, onPromote, onDelete }) => (
+  <div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0,flexWrap:'wrap'}}>
+    <button onClick={e=>withRipple(e,()=>onCopy(work.id))}
+      style={{padding:'6px 12px',background:copied?'rgba(16,185,129,0.2)':'rgba(139,92,246,0.2)',color:copied?'#10b981':G.purple,border:`1px solid ${copied?'rgba(16,185,129,0.3)':'rgba(139,92,246,0.3)'}`,borderRadius:8,cursor:'pointer',fontWeight:700,fontSize:11,transition:'all 0.2s',position:'relative'}}>
+      {copied?'✅ Copied':'🔗 Copy Link'}
+    </button>
+    <button
+      aria-label={`Promote ${work.title} with AppLink`}
+      onClick={e=>withRipple(e,()=>{playClick();onPromote({work,category:role.toLowerCase()});})}
+      style={{padding:'6px 12px',background:'rgba(245,158,11,0.16)',color:'#fbbf24',border:'1px solid rgba(245,158,11,0.35)',borderRadius:8,cursor:'pointer',fontWeight:700,fontSize:11,position:'relative'}}>
+      ✦ Promote
+    </button>
+    <button onClick={onDelete}
+      style={{background:'rgba(239,68,68,0.15)',border:'1px solid rgba(239,68,68,0.3)',color:'#f87171',borderRadius:8,cursor:'pointer',fontSize:16,width:32,height:32,display:'flex',alignItems:'center',justifyContent:'center'}}>🗑</button>
+  </div>
+);
+
 // ── Design tokens (matches CommonDashboard) ───────────────────
 const G = {
   card:   'rgba(15,12,40,0.75)',
@@ -72,7 +90,7 @@ const glass = {
 };
 
 const TalentDashboard = () => {
-  const { user, talentRequests, updateTalentRequest, deleteTalentWork } = useContext(AppContext);
+  const { user, talentRequests, updateTalentRequest, deleteTalentWork, bids, submitBid } = useContext(AppContext);
 
   const [tab,        setTab]        = useState('works');
   const [works,      setWorks]      = useState([]);
@@ -82,6 +100,7 @@ const TalentDashboard = () => {
   const [progress,   setProgress]   = useState(0);
   const [uploading,  setUploading]  = useState(false);
   const [copiedId,   setCopiedId]   = useState(null);
+  const [bidModal,   setBidModal]   = useState(null);
   const [uploadMode,    setUploadMode]    = useState('file');
   const [driveLink,     setDriveLink]     = useState('');
   const [linkMediaType, setLinkMediaType] = useState('video');
@@ -349,21 +368,21 @@ const TalentDashboard = () => {
               return (
                 <div key={work.id} style={{...glass,padding:16,transition:'all 0.2s'}}>
                   {/* Header */}
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
-                    <div>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:10,marginBottom:12,flexWrap:'wrap'}}>
+                    <div style={{flex:'1 1 160px',minWidth:0}}>
                       <div style={{fontWeight:700,fontSize:15,color:G.text,marginBottom:3}}>{work.title}</div>
                       <div style={{fontSize:12,color:G.muted}}>
                         {work.genre||work.style||work.type||''}{work.uploadedAt?' · '+new Date(work.uploadedAt).toLocaleDateString():''}
                       </div>
                     </div>
-                    <div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0}}>
-                      <button onClick={e=>withRipple(e,()=>handleCopyLink(work.id))}
-                        style={{padding:'6px 12px',background:copiedId===work.id?'rgba(16,185,129,0.2)':'rgba(139,92,246,0.2)',color:copiedId===work.id?'#10b981':G.purple,border:`1px solid ${copiedId===work.id?'rgba(16,185,129,0.3)':'rgba(139,92,246,0.3)'}`,borderRadius:8,cursor:'pointer',fontWeight:700,fontSize:11,transition:'all 0.2s',position:'relative'}}>
-                        {copiedId===work.id?'✅ Copied':'🔗 Copy Link'}
-                      </button>
-                      <button onClick={()=>deleteTalentWork(role, emailKey, work.id)}
-                        style={{background:'rgba(239,68,68,0.15)',border:'1px solid rgba(239,68,68,0.3)',color:'#f87171',borderRadius:8,cursor:'pointer',fontSize:16,width:32,height:32,display:'flex',alignItems:'center',justifyContent:'center'}}>🗑</button>
-                    </div>
+                    <TalentWorkActions
+                      work={work}
+                      role={role}
+                      copied={copiedId===work.id}
+                      onCopy={handleCopyLink}
+                      onPromote={setBidModal}
+                      onDelete={()=>deleteTalentWork(role, emailKey, work.id)}
+                    />
                   </div>
 
                   {/* Singer media */}
@@ -495,6 +514,16 @@ const TalentDashboard = () => {
             ))}
           </div>
         )
+      )}
+      {bidModal && (
+        <BidModal
+          work={bidModal.work}
+          category={bidModal.category}
+          onClose={() => setBidModal(null)}
+          bids={bids}
+          user={user}
+          submitBid={submitBid}
+        />
       )}
     </div>
   );
